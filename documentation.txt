@@ -1,0 +1,84 @@
+Group Members:
+
+Name: Khaled Zreke, ID:211844766
+Name: Yazan Basheer, ID:324033117
+
+
+
+Project: Ransomware Early Warning / Directory Protection
+
+Overview
+This project is a Java application that monitors a chosen directory for file-system activity such as file or folder creation, modification, and deletion. Its goal is to detect suspicious bursts of activity that may indicate ransomware-like behavior and then trigger a backup response.
+
+Main Idea
+The program watches a target directory and records recent events in a time window. When the number or type of events becomes suspicious, the system raises the alert level. If the alert level becomes critical, the application creates a snapshot backup of the watched directory.
+
+Main Components
+1. Main
+   Starts the application, creates the required folders if they do not exist, and launches the watcher.
+
+2. Config
+   Stores the main configuration values such as:
+   - watched directory path
+   - backup directory path
+   - event window size
+   - thresholds for suspicious activity
+
+3. FileWatcher
+   Uses Java WatchService to monitor the directory tree recursively.
+   It:
+   - detects create, modify, and delete events
+   - records events in a rolling window
+   - stages recent file state for recovery support
+   - triggers backups when the alert level becomes critical
+
+4. Analysis Layer
+   Includes:
+   - EventWindow: keeps recent events inside a fixed time period
+   - RuleEngine: applies detection rules
+   - RiskScorer: converts rule hits into SAFE, SUSPICIOUS, or CRITICAL
+
+5. BackupService
+   Responsible for backup operations.
+   It maintains:
+   - _latest_state: the latest cached known state of files
+   - SNAPSHOT__... folders: timestamped full backups created when a critical alert occurs
+
+How Detection Works
+The application checks the recent event stream against simple rules, for example:
+- too many total events in a short time
+- too many delete events
+- too many modify events
+- suspicious file extensions such as .locked or .encrypted
+
+If one or more high-risk rules are triggered, the system marks the activity as critical and creates a backup snapshot.
+
+How Backup Works
+There are two backup mechanisms:
+1. Latest state cache
+   Keeps the newest known version of files so the system can preserve data that may later be deleted.
+
+2. Snapshot backup
+   Creates a timestamped copy of the watched directory when suspicious activity reaches the critical level.
+
+How to Run
+From the project root:
+
+1. Build the project
+   mvn clean package
+
+2. Run the application
+   java -cp target/classes com.khaled.rew.Main
+
+By default, the application watches the folder:
+   watch_dir
+
+and writes backups to:
+   backup_dir
+
+Testing the Program
+While the program is running, create, edit, or delete files inside watch_dir. The console will print event counts and alert levels. When thresholds are exceeded, a snapshot folder should appear inside backup_dir.
+
+Note
+- One user action may produce multiple file-system events. This is normal behavior of Java WatchService.
+
